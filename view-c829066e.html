@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bag - 3D Bag Preview</title>
+  <style>
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #e7eaee;
+      color: #1c2736
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0
+    }
+
+    canvas {
+      display: block;
+      outline: none
+    }
+
+    .panel {
+      position: fixed;
+      background: rgba(255, 255, 255, .93);
+      border: 1px solid #d3d9e1;
+      border-radius: 12px;
+      box-shadow: 0 6px 22px rgba(20, 36, 58, .12);
+      padding: 12px 14px;
+      font-size: 13px
+    }
+
+    #tools {
+      left: 12px;
+      top: 12px;
+      max-width: 236px;
+      max-height: calc(100% - 24px);
+      overflow: auto
+    }
+
+    #info {
+      right: 12px;
+      top: 12px;
+      width: 300px;
+      max-height: calc(100% - 24px);
+      overflow: auto
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: #14243a;
+      letter-spacing: .02em
+    }
+
+    .sec {
+      margin-bottom: 12px
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px
+    }
+
+    button {
+      background: #1769d2;
+      color: #fff;
+      border: 0;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      margin: 0
+    }
+
+    button.alt {
+      background: #eef2f7;
+      color: #1c2736;
+      border: 1px solid #cfd7e2
+    }
+
+    button.on {
+      background: #16834b;
+      color: #fff;
+      border-color: #16834b
+    }
+
+    button:hover {
+      filter: brightness(1.08)
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 3px 0;
+      cursor: pointer
+    }
+
+    select,
+    input[type=range] {
+      width: 100%
+    }
+
+    select {
+      padding: 5px;
+      border: 1px solid #cfd7e2;
+      border-radius: 6px;
+      background: #fff
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 12px
+    }
+
+    td,
+    th {
+      padding: 4px 5px;
+      border-bottom: 1px solid #e6ebf1;
+      text-align: left
+    }
+
+    th {
+      color: #51627a;
+      font-weight: 600
+    }
+
+    td.n {
+      text-align: right;
+      font-variant-numeric: tabular-nums
+    }
+
+    .ok {
+      color: #16834b;
+      font-weight: 700
+    }
+
+    .warn {
+      color: #c2410c;
+      font-weight: 700
+    }
+
+    #msg {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      max-width: 520px;
+      text-align: center;
+      background: #fff;
+      border: 1px solid #d3d9e1;
+      border-radius: 12px;
+      padding: 22px 26px;
+      font-size: 14px;
+      line-height: 1.5;
+      display: none
+    }
+
+    #hint {
+      position: fixed;
+      left: 50%;
+      top: 12px;
+      transform: translateX(-50%);
+      background: rgba(20, 36, 58, .82);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      white-space: nowrap;
+      max-width: 96%;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    #toggleInfo {
+      position: fixed;
+      right: 12px;
+      top: 12px;
+      display: none
+    }
+
+    .small {
+      color: #5d6d84;
+      font-size: 11px;
+      line-height: 1.45
+    }
+
+    @media (max-width:820px) {
+      #info {
+        display: none
+      }
+
+      #toggleInfo {
+        display: none !important
+      }
+
+      #tools {
+        max-width: 170px
+      }
+    }
+
+    #imageBox {
+      display: none;
+      margin-bottom: 12px
+    }
+
+    #imageBox img {
+      display: block;
+      width: 100%;
+      border: 1px solid #d3d9e1;
+      border-radius: 8px;
+      cursor: zoom-in;
+      margin-bottom: 6px
+    }
+
+    #modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(20, 36, 58, .6);
+      display: none;
+      padding: 24px
+    }
+
+    #modalCard {
+      background: #fff;
+      border-radius: 12px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 10px
+    }
+
+    #modalHead {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    #modalTitle {
+      font-weight: 700;
+      margin-right: 10px
+    }
+
+    #modalClose {
+      margin-left: auto
+    }
+
+    #modalBody {
+      flex: 1;
+      overflow: auto;
+      min-height: 0
+    }
+
+    #modalBody img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      margin: 0 auto;
+      cursor: zoom-in
+    }
+
+    .setting {
+      display: block;
+      font-size: 12px;
+      color: #51627a;
+      margin-top: 6px
+    }
+
+    #modalBody table {
+      width: auto
+    }
+
+    #modalBody td,
+    #modalBody th {
+      border: 1px solid #cfd7e2;
+      white-space: nowrap;
+      vertical-align: top
+    }
+
+    #modalBody th {
+      background: #eef2f7;
+      text-align: center
+    }
+    /* ---- PHONE: bag upar poora khula, buttons neeche ek patti me ---- */
+    @media (max-width:820px), (max-height:500px) {
+      #stage {
+        bottom: calc(58px + env(safe-area-inset-bottom))
+      }
+
+      #info {
+        display: none
+      }
+
+      #tools {
+        display: flex;
+        gap: 6px;
+        left: 0;
+        right: 0;
+        top: auto;
+        bottom: 0;
+        max-width: none;
+        max-height: none;
+        height: calc(58px + env(safe-area-inset-bottom));
+        overflow-x: auto;
+        overflow-y: hidden;
+        border-radius: 12px 12px 0 0;
+        padding: 10px 8px env(safe-area-inset-bottom)
+      }
+
+      #tools h3 {
+        display: none
+      }
+
+      /* teeno rows milkar ek hi sarakne wali patti */
+      #tools .row {
+        display: contents
+      }
+
+      #tools button {
+        flex: none;
+        height: 38px;
+        padding: 0 12px
+      }
+
+      #tools > label {
+        display: none !important
+      }
+    }
+
+    /* ---- BAG IMAGE: 3D ke saath photo ---- */
+    #imagePanel {
+      display: none;
+      right: 12px;
+      top: 12px;
+      width: 260px
+    }
+
+    #imagePanel img {
+      display: block;
+      width: 100%;
+      border: 1px solid #d3d9e1;
+      border-radius: 8px;
+      cursor: zoom-in;
+      margin-bottom: 8px
+    }
+
+    #btnImage {
+      display: none
+    }
+
+    #modalClose {
+      align-self: flex-end
+    }
+
+    #modalBody img.zoom {
+      width: 250%;
+      height: 250%;
+      cursor: zoom-out
+    }
+
+    /* phone par side panel nahi, neeche "Bag image" button se khulega */
+    @media (max-width:820px), (max-height:500px) {
+      #imagePanel {
+        display: none !important
+      }
+
+      #modal {
+        padding: 8px
+      }
+
+      /* phone ki neeche wali patti me sabse pehle */
+      #btnImage {
+        order: -1
+      }
+    }
+  </style>
+  <script type="importmap">
+  {"imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }}
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <div id="tools" class="panel">
+    <h3>VIEW</h3>
+    <div class="row">
+      <button data-view="front">Front</button>
+      <button data-view="back">Back</button>
+      <button data-view="left">Left</button>
+      <button data-view="right">Right</button>
+      <button data-view="top">Top</button>
+      <button data-view="bottom">From below</button>
+      <button data-view="iso">3/4 view</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button data-view="inside-up" class="alt">Inside (look up)</button>
+      <button data-view="inside-down" class="alt">Inside (look down)</button>
+      <button data-view="spout" class="alt" id="vSpout">Discharge spout</button>
+      <button data-view="loop" class="alt" id="vLoop">Lifting loop</button>
+      <button data-view="duffle" class="alt" id="vDuffle">Duffle top</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button id="btnRotate" class="alt">Auto 360&deg;</button>
+      <button id="btnShot" class="alt">Save picture</button>
+      <button id="btnImage">Bag image</button>
+    </div>
+    <label style="display:block;margin-top:8px"><input type="checkbox" id="chkShadow" checked> Bag shadow</label>
+    <div style="display:none">
+      <select id="cutAxis"><option value="off">Off</option></select>
+      <input id="cutPos" type="range" min="0" max="100" value="50">
+      <input type="checkbox" id="chkDims" checked>
+      <input type="checkbox" id="chkFloor" checked>
+      <input type="checkbox" id="chkCamLight" checked>
+      <div id="parts"></div>
+    </div>
+  </div>
+
+  <div id="imagePanel" class="panel">
+    <h3>BAG IMAGE</h3>
+    <img id="bagImage" alt="Bag image" title="Click to enlarge">
+    <div class="row">
+      <button id="btnLarge">View large</button>
+      <button id="btnImageSave" class="alt">Download image</button>
+    </div>
+  </div>
+
+  <div id="modal">
+    <div id="modalCard">
+      <button id="modalClose">Close</button>
+      <div id="modalBody"><img id="modalImage" alt="Bag image (large)"></div>
+    </div>
+  </div>
+
+  <div id="msg"></div>
+
+  <script>window.__BAG__ = ""; window.__RAW__ = "https://raw.githubusercontent.com/EmmbiBagView/bag-view/main"; window.__CDN__ = "https://cdn.jsdelivr.net/gh/EmmbiBagView/bag-view";</script>
+  <script type="module">
+    import * as THREE from 'three';
+    import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+    const $ = id => document.getElementById(id);
+    function showMsg(html) {const m = $('msg'); m.innerHTML = html; m.style.display = 'block';}
+    function hideMsg() {$('msg').style.display = 'none';}
+    const report = t => console.error(t);
+
+    const stage = $('stage');
+    const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.localClippingEnabled = true;
+    stage.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe7eaee);
+
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 200);
+    camera.position.set(2.6, 1.8, 3.4);
+    scene.add(camera);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa1ad, 1.5));
+    const key = new THREE.DirectionalLight(0xffffff, 2.4);
+    key.position.set(2.5, 5, 3.5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.left = -2.5; key.shadow.camera.right = 2.5;
+    key.shadow.camera.top = 3.5; key.shadow.camera.bottom = -2.5;
+    key.shadow.camera.near = 0.5; key.shadow.camera.far = 14;
+    key.shadow.bias = -0.0004;
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xffffff, 1.0);
+    fill.position.set(-3, 2, -2.5);
+    scene.add(fill);
+    const fill2 = new THREE.DirectionalLight(0xffffff, 0.8);
+    fill2.position.set(0, -3, 1);              // soft light from below so the underside is not black
+    scene.add(fill2);
+
+    // roshni camera ke saath ghoomti hai: jis side se dekho, light bilkul ek jaisi padti hai
+    const UP_AXIS = new THREE.Vector3(0, 1, 0);
+    const keyOffset = key.position.clone();
+    const fillBase = fill.position.clone(), fill2Base = fill2.position.clone();
+    function followLights() {
+      const c = key.target.position;
+      const angle = Math.atan2(camera.position.x - c.x, camera.position.z - c.z);   // camera kis taraf hai
+      key.position.copy(keyOffset).applyAxisAngle(UP_AXIS, angle).add(c);
+      fill.position.copy(fillBase).applyAxisAngle(UP_AXIS, angle);
+      fill2.position.copy(fill2Base).applyAxisAngle(UP_AXIS, angle);
+    }
+
+    // torch that travels with the camera: makes the inside of the bag readable
+    const torch = new THREE.PointLight(0xffffff, 0.9, 0, 1);
+    camera.add(torch);
+
+    const floorGroup = new THREE.Group();
+    scene.add(floorGroup);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.screenSpacePanning = true;
+    controls.minDistance = 0.02;               // allows going right inside the bag
+    controls.maxDistance = 30;
+    controls.maxPolarAngle = Math.PI;          // allows going under the bag
+    controls.zoomSpeed = 1.1;
+    controls.autoRotateSpeed = 2.2;
+
+        function resize() {
+      const w = stage.clientWidth || window.innerWidth, h = stage.clientHeight || window.innerHeight;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(resize).observe(stage);
+    window.addEventListener('resize', resize, {passive: true});
+    let stageVisible = true;
+    if ('IntersectionObserver' in window) {
+      const stageObserver = new IntersectionObserver(entries => {
+        stageVisible = !!entries[0]?.isIntersecting;
+      }, {threshold: 0.01});
+      stageObserver.observe(stage);
+    }
+    resize();
+
+    new ResizeObserver(resize).observe(stage);
+    window.addEventListener('resize', resize, {passive: true});
+    resize();
+
+        function weaveTexture(repeat) {
+      const size = 256, cells = 8, cs = size / cells;
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const g = c.getContext('2d');
+      g.fillStyle = '#efefef'; g.fillRect(0, 0, size, size);
+      for (let i = 0; i < cells; i++) for (let j = 0; j < cells; j++) {
+        const x = i * cs, y = j * cs, vertical = (i + j) % 2 === 0;
+        const grad = vertical ? g.createLinearGradient(x, 0, x + cs, 0) : g.createLinearGradient(0, y, 0, y + cs);
+        grad.addColorStop(0, '#dcdcdc'); grad.addColorStop(0.5, '#ffffff'); grad.addColorStop(1, '#dcdcdc');
+        g.fillStyle = grad;
+        g.fillRect(x + 1, y + 1, cs - 2, cs - 2);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(repeat, repeat);
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return t;
+    }
+    const texFabric = weaveTexture(26), texBelt = weaveTexture(40);
+    texFabric.colorSpace = texBelt.colorSpace = THREE.SRGBColorSpace;
+
+    // ------------------------------------------------------------------ load
+    let dims = null;
+    let root = null, fullBox = new THREE.Box3(), bodyBox = new THREE.Box3();
+    const allMaterials = new Set();
+    const groups = {};          // checkbox group name -> meshes
+    const named = {};
+    let printMaterial = null;
+
+        const GROUPS = [
+      ['Bag body', n => /^(WallFabricPanel|SeparateFlatBottomPanel)/.test(n)],
+      ['Duffle top', n => /^Duffle/.test(n)],
+      ['Discharge spout', n => /^Discharge/.test(n)],
+      ['Lifting loops', n => /^(LiftLoop|LoopSt)/.test(n)],
+      ['Document pocket', n => /^(DocumentPocket|Pocket)/.test(n)],
+      ['Seams / stitching', n => /(Stitch|Overlock|^Seam|^Rim)/.test(n)],
+      ['Print', n => /^Print/.test(n)],
+    ];
+
+    function linColour(name, fallback) {
+      const c = dims && dims.colours_linear && dims.colours_linear[name];
+      const col = new THREE.Color();
+      if (c) col.setRGB(c[0], c[1], c[2], THREE.LinearSRGBColorSpace);
+      else if (fallback) col.copy(fallback);
+      else col.setRGB(0.88, 0.87, 0.82, THREE.LinearSRGBColorSpace);
+      return col;
+    }
+
+    const matCache = {};
+    function restyle(old) {
+      const n = old.name || '';
+      if (matCache[n]) return matCache[n];
+      let m;
+      if (n === 'Fabric' || n === 'Band') {
+        m = new THREE.MeshStandardMaterial({
+          color: linColour('Fabric'), map: texFabric, bumpMap: texFabric,
+          bumpScale: 0.6, roughness: 0.78, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.4
+        });
+      } else if (n === 'Belt') {
+        // Excel belt colour such as "Black-White-Black": coloured stripes across the belt width
+        let stripeMap = null;
+        const stripes = dims && dims.belt_stripes, bw = dims && dims.belt_width_m;
+        if (stripes && stripes.length >= 2 && bw) {
+          const cv = document.createElement('canvas');
+          cv.width = 256; cv.height = 4;
+          const g = cv.getContext('2d');
+          const toSrgb = v => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
+          stripes.forEach((c, i) => {
+            g.fillStyle = `rgb(${toSrgb(c[0])},${toSrgb(c[1])},${toSrgb(c[2])})`;
+            g.fillRect(Math.round(i * 256 / stripes.length), 0, Math.ceil(256 / stripes.length) + 1, 4);
+          });
+          stripeMap = new THREE.CanvasTexture(cv);
+          stripeMap.colorSpace = THREE.SRGBColorSpace;
+          stripeMap.wrapS = stripeMap.wrapT = THREE.RepeatWrapping;
+          stripeMap.repeat.set(1 / bw, 1);       // strap U runs 0..width (metres)
+        }
+        m = new THREE.MeshStandardMaterial({
+          color: stripeMap ? 0xffffff : linColour('Belt'), map: stripeMap || texBelt, bumpMap: texBelt,
+          bumpScale: 0.6, roughness: 0.7, metalness: 0, side: THREE.DoubleSide
+        });
+      } else if (n === 'PocketFilm') {
+        m = new THREE.MeshStandardMaterial({
+          color: 0xc7d6ea, transparent: true, opacity: 0.42, roughness: 0.12,
+          metalness: 0, side: THREE.DoubleSide, depthWrite: false
+        });
+      } else if (n === 'PrintInk' && old.map) {
+        m = old;
+        m.side = THREE.DoubleSide;
+      } else {
+        m = new THREE.MeshStandardMaterial({color: linColour(n, old.color), roughness: 0.6, metalness: 0, side: THREE.DoubleSide});
+      }
+      m.name = n;
+      matCache[n] = m;
+      allMaterials.add(m);
+      return m;
+    }
+
+    function boxOf(pred) {
+      const b = new THREE.Box3();
+      for (const [name, mesh] of Object.entries(named)) if (pred(name)) b.expandByObject(mesh);
+      return b;
+    }
+
+    // PRINT AREA marker (replaces the old uploaded print image): printed on the fabric: one thin solid border and the words PRINT AREA
+    function makePrintAreaMaterial(ratio) {
+      const w = 900, h = Math.round(w * Math.max(0.3, Math.min(2, ratio || 1)));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      g.strokeStyle = '#a8c0dc'; g.lineWidth = 4; g.strokeRect(12, 12, w - 24, h - 24);   // ek seedhi lagatar border
+      g.fillStyle = '#14243a'; g.font = 'bold 84px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('PRINT AREA', w / 2, h / 2);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({map: tex, transparent: true, roughness: 0.6, metalness: 0,
+        side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
+      mat.name = 'PrintInk';
+      return mat;
+    }
+
+    function buildPartsUI() {
+      const box = $('parts');
+      box.innerHTML = '';
+      for (const label of Object.keys(groups)) {
+        const l = document.createElement('label');
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+        cb.onchange = () => groups[label].forEach(m => {m.visible = cb.checked;});
+        l.append(cb, document.createTextNode(' ' + label));
+        box.appendChild(l);
+      }
+    }
+
+    function showModel(parts) {
+      root = new THREE.Group();
+      for (const part of parts) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(part.positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(part.uvs, 2));
+        geo.setIndex(part.indices);
+        geo.computeVertexNormals();
+        let material;
+        if (part.mat === 'PrintInk' && printMaterial) {material = printMaterial; allMaterials.add(material);}
+        else material = restyle({name: part.mat});
+        const mesh = new THREE.Mesh(geo, material);
+        mesh.name = part.name;
+        mesh.castShadow = mesh.receiveShadow = part.mat !== 'PrintInk';   // chhapai par parchai nahi
+        named[part.name] = mesh;
+        root.add(mesh);
+      }
+      scene.add(root);
+      for (const [label, pred] of GROUPS) {
+        const list = Object.entries(named).filter(([n]) => pred(n)).map(([, m]) => m);
+        if (list.length) groups[label] = list;
+      }
+      root.updateMatrixWorld(true);
+      fullBox = new THREE.Box3().setFromObject(root);
+      bodyBox = boxOf(n => /^(WallFabricPanel|SeparateFlatBottomPanel)/.test(n));
+      if (bodyBox.isEmpty()) bodyBox = fullBox.clone();
+      buildFloor();
+      buildPartsUI();
+      buildDimensions();
+      applyCut();
+      setView('iso', true);
+      if (!named['DischargeSpout']) $('vSpout').style.display = 'none';
+      if (!named['Duffle']) $('vDuffle').style.display = 'none';
+      if (!named['LiftLoop0']) $('vLoop').style.display = 'none';
+    }
+
+        function buildFloor() {
+      const s = Math.max(...fullBox.getSize(new THREE.Vector3()).toArray());
+      const grid = new THREE.GridHelper(s * 6, 60, 0x8b95a5, 0xc3cad4);
+      grid.position.y = 0;
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(s * 6, s * 6), new THREE.ShadowMaterial({opacity: 0.22}));
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.0005;
+      shadow.receiveShadow = true;
+      grid.name = 'floorGrid'; shadow.name = 'floorShadow';
+      grid.visible = $('chkFloor').checked;
+      shadow.visible = $('chkShadow').checked;
+      floorGroup.add(grid, shadow);
+      // shadow camera follows the bag size
+      const c = fullBox.getCenter(new THREE.Vector3());
+      key.target.position.copy(c); scene.add(key.target);
+      const r = s * 0.9;
+      key.shadow.camera.left = -r; key.shadow.camera.right = r; key.shadow.camera.top = r; key.shadow.camera.bottom = -r;
+      key.shadow.camera.far = s * 8; key.shadow.camera.updateProjectionMatrix();
+      keyOffset.set(s * 0.8, s * 1.6, s * 1.2);
+    }
+    // grid aur bag ki parchai alag-alag on/off
+    const showFloorPart = (name, on) => {const o = floorGroup.getObjectByName(name); if (o) o.visible = on;};
+    $('chkFloor').onchange = e => showFloorPart('floorGrid', e.target.checked);
+    $('chkShadow').onchange = e => showFloorPart('floorShadow', e.target.checked);
+    $('chkCamLight').onchange = e => {torch.intensity = e.target.checked ? 0.9 : 0;};
+
+        const dimGroup = new THREE.Group();
+    scene.add(dimGroup);
+
+    function labelSprite(text, colour) {
+      // label: upar chhota naam, neeche number (Internal aur External alag line mein)
+      const at = text.indexOf(': ');
+      const name = text.slice(0, at);
+      const value = text.slice(at + 2)
+        .replace(/^(\d+) cm inside, (\d+) cm outside$/, 'Internal $1 cm|External $2 cm')
+        .replace(/(\d+) cm wide, (\d+) cm high/, '$1 × $2 cm');
+      const c = document.createElement('canvas');
+      const g = c.getContext('2d');
+      const small = '42px Arial', big = 'bold 54px Arial';
+      g.font = small; const w1 = g.measureText(name).width;
+      const lines = value.split('|');
+      g.font = big; const w2 = Math.max(...lines.map(t => g.measureText(t).width));
+      const w = Math.ceil(Math.max(w1, w2)) + 40, h = 128 + (lines.length - 1) * 60;
+      c.width = w; c.height = h;
+      g.fillStyle = 'rgba(255,255,255,.97)'; g.strokeStyle = colour; g.lineWidth = 5;
+      g.beginPath(); g.roundRect ? g.roundRect(3, 3, w - 6, h - 6, 16) : g.rect(3, 3, w - 6, h - 6); g.fill(); g.stroke();
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = small; g.fillStyle = '#4a5568'; g.fillText(name, w / 2, 36);
+      g.font = big; g.fillStyle = colour; lines.forEach((t, i) => g.fillText(t, w / 2, 88 + i * 60));
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, depthTest: false, transparent: true}));
+      sp.renderOrder = 1000;
+      sp.userData.aspect = w / 128;          // chaudai = LABEL_PX * aspect
+      sp.userData.tall = h / 128;            // unchai = LABEL_PX * tall
+      return sp;
+    }
+
+    // ---- DIMENSIONS: har naap ka apna do-muha arrow (<->), usi rang ka label.
+    //      Sab kuch bag ke BAHAR banta hai; patli dotted line batati hai ki arrow bag ke kis hisse ka hai.
+    const LABEL_PX = window.innerWidth <= 820 || window.innerHeight <= 500 ? 20 : 30;                 // har label ki height (screen pixel)
+    let dimItems = [], dimCloud = [], dimPen = null;
+    const cm = v => (v * 100).toFixed(0);
+
+    function buildDimensions() {
+      dimGroup.clear();
+      dimItems = [];
+      const B = bodyBox, size = B.getSize(new THREE.Vector3());
+      const S = fullBox.getSize(new THREE.Vector3());
+      const bom = dims && dims.bom_internal_cm, ext = dims && dims.bom_external_cm;
+      const d = dims || {};
+      const val = (i, m) => (bom && bom[i] != null) ? bom[i].toFixed(0) : cm(m);
+      const both = (name, i, m) => name + ': ' + val(i, m) + ' cm' +
+        (ext && ext[i] != null ? ' inside, ' + ext[i].toFixed(0) + ' cm outside' : '');
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+      // kind 'v' = khada arrow (side L/R), kind 'h' = leta arrow (row: -1 upar, 1 ya 2 neeche)
+      // a, b = bag ke woh do points jinke beech ka naap hai
+      const add = (kind, where, text, colour, a, b, extra) => {   // extra = arrow kis hisse par ghoomega
+        const sprite = labelSprite(text, colour); dimGroup.add(sprite);
+        dimItems.push({kind, where, sprite, colour, a, b, ...extra});
+      };
+      const {min, max} = B;
+
+      add('v', 'L', both('Bag height', 2, size.y), '#d9480f', V(min.x, max.y, max.z), V(min.x, min.y, max.z));
+      // neeche ke teen kone: width saamne wale face par, length side wale face par
+      add('h', 2, both('Width', 0, size.x), '#b02a37', V(min.x, min.y, max.z), V(max.x, min.y, max.z), {mode: 'width'});
+      add('h', 2, both(d.gusset_cm ? 'Gusset' : d.small_flat_bag ? 'Thickness' : 'Length', 1, size.z), '#1769d2', V(max.x, min.y, max.z), V(max.x, min.y, min.z), {mode: 'length'});
+
+      const D = boxOf(n => n === 'Duffle');
+      if (!D.isEmpty()) add('v', 'L', 'Duffle top height: ' + (d.duffle_height_cm ? d.duffle_height_cm.toFixed(0) : cm(D.max.y - max.y)) + ' cm',
+        '#0b7285', V(D.min.x, D.max.y, 0), V(D.min.x, max.y, 0), {mode: 'round', box: D});
+
+      const P = boxOf(n => n === 'DischargeSpout');
+      if (!P.isEmpty()) {
+        const ps = P.getSize(V()), c = P.getCenter(V());
+        add('v', 'L', 'Discharge spout length: ' + (d.discharge_height_cm ? d.discharge_height_cm.toFixed(0) : cm(ps.y)) + ' cm',
+          '#16834b', V(P.min.x, min.y, c.z), V(P.min.x, P.min.y, c.z), {mode: 'round', box: P});
+        add('h', 1, 'Spout diameter: ' + (d.discharge_dia_cm ? d.discharge_dia_cm.toFixed(0) : cm(ps.x)) + ' cm',
+          '#16834b', V(P.min.x, P.min.y, c.z), V(P.max.x, P.min.y, c.z), {mode: 'diameter', box: P});
+      }
+
+      const LB = boxOf(n => n === 'LiftLoop0');
+      const beltLen = d.cross_corner ? d.belt_leg_cm : d.belt_long_cm;
+      if (!LB.isEmpty() && beltLen) {
+        const belt = (name, len, colour) => add('v', 'R', name + ': ' + len.toFixed(0) + ' cm', colour,
+          V(max.x, max.y, max.z), V(max.x, max.y - len / 100, max.z));
+        if (d.loop_height_cm) add('v', 'R', 'Loop height: ' + d.loop_height_cm.toFixed(0) + ' cm', '#7c3aed',
+          V(max.x, max.y + d.loop_height_cm / 100, max.z), V(max.x, max.y, max.z));
+        if (d.cross_corner) belt('Belt length', beltLen, '#c2410c');
+        else { belt('Long belt length', beltLen, '#c2410c'); belt('Short belt length', d.belt_short_cm, '#1769d2'); }
+        const bagHt = ext ? ext[2] : (bom ? bom[2] : size.y * 100);
+        if (bagHt > beltLen) add('v', 'R', 'Gap below belt: ' + (bagHt - beltLen).toFixed(0) + ' cm', '#c2185b',
+          V(max.x, max.y - beltLen / 100, max.z), V(max.x, min.y, max.z));
+        if (d.belt_width_cm) {
+          const half = d.belt_width_cm / 200;
+          // belt ke neeche wale sire par <-> (dotted line chhoti rehti hai aur bag nahi dhakta)
+          const end = max.y - beltLen / 100;
+          add('h', 1, 'Belt width: ' + d.belt_width_cm.toFixed(0) + ' cm', '#16834b',
+            V(max.x - half, end, max.z), V(max.x + half, end, max.z), {mode: 'beltWidth', half});
+        }
+      }
+
+      const K = boxOf(n => n === 'DocumentPocket' || n === 'DocumentPocket_1');
+      if (!K.isEmpty() && d.pocket_cm) {
+        add('v', 'L', (d.pocket_assumed ? 'Pocket size NOT in Excel (A4 shown): ' : 'Document pocket: ') + d.pocket_cm[0].toFixed(0) + ' cm wide, ' + d.pocket_cm[1].toFixed(0) + ' cm high', '#7c3aed',
+          V(K.min.x, K.max.y, K.max.z), V(K.min.x, K.min.y, K.max.z), {mode: 'pocket', box: K});
+      }
+
+      // neeche ki silai: kinare se kitni door (BOM se)
+      if (d.stitch_cm) {
+        const [hir, saf] = d.stitch_cm;
+        add('v', 'R', 'Stitch from bottom edge: Hiracle ' + hir.toFixed(1) + ' cm|Safety ' + saf.toFixed(1) + ' cm|Gap ' +
+          (saf - hir).toFixed(1) + ' cm', '#5b4b00', V(max.x, min.y + saf / 100, max.z), V(max.x, min.y, max.z), {tiny: true});
+      }
+
+      // bag ke points: inse har frame pata chalta hai ki bag screen par kahan tak hai
+      dimCloud = [];
+      for (const mesh of Object.values(named)) {
+        const pos = mesh.geometry && mesh.geometry.attributes.position;
+        if (!pos) continue;
+        mesh.updateWorldMatrix(true, false);
+        const step = Math.max(1, Math.floor(pos.count / 300));
+        for (let i = 0; i < pos.count; i += step)
+          dimCloud.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld));
+      }
+      dimPen = new THREE.LineSegments(new THREE.BufferGeometry(),
+        new THREE.LineBasicMaterial({vertexColors: true, depthTest: false, transparent: true}));
+      dimPen.renderOrder = 999;
+      dimPen.frustumCulled = false;
+      dimGroup.add(dimPen);
+    }
+
+    // screen par bag ki bahari seema (convex hull): isse pata chalta hai ki koi line bag par pad rahi hai ya nahi
+    function screenHull(pts) {
+      pts.sort((p, q) => p.x - q.x || p.y - q.y);
+      const turn = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+      const half = list => {
+        const h = [];
+        for (const p of list) {
+          while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop();
+          h.push(p);
+        }
+        h.pop();
+        return h;
+      };
+      return half(pts).concat(half([...pts].reverse()));
+    }
+    // line (p se q) ka wo hissa [t0, t1] jo hull ke andar hai; bahar ho to null
+    function insideHull(hull, p, q) {
+      let t0 = 0, t1 = 1;
+      for (let i = 0; i < hull.length; i++) {
+        const a = hull[i], b = hull[(i + 1) % hull.length];
+        const ex = b.x - a.x, ey = b.y - a.y;
+        const dp = ex * (p.y - a.y) - ey * (p.x - a.x);        // plus = andar ki taraf
+        const dq = ex * (q.y - a.y) - ey * (q.x - a.x);
+        if (dp < 0 && dq < 0) return null;
+        if (dp < 0) t0 = Math.max(t0, dp / (dp - dq));
+        else if (dq < 0) t1 = Math.min(t1, dp / (dp - dq));
+      }
+      return t0 < t1 ? [t0, t1] : null;
+    }
+
+    // screen par khali jagah nikaal kar arrows aur labels rakhta hai
+    function declutterLabels() {
+      if (!dimGroup.visible || !dimPen || !dimCloud.length) return;
+      camera.updateMatrixWorld();
+      const H = stage.clientHeight || window.innerHeight, W = H * camera.aspect;
+      const v = new THREE.Vector3();
+      const toScreen = p => { v.copy(p).project(camera); return {x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H}; };
+
+      for (const item of dimItems) item.sprite.visible = false;
+      // camera bag ke andar ya bilkul paas ho to dimensions mat dikhao
+      const inside = fullBox.clone().expandByScalar(0.15).containsPoint(camera.position);
+
+      let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+      const onScreen = [];
+      for (const p of dimCloud) {
+        const s = toScreen(p);
+        onScreen.push(s);
+        l = Math.min(l, s.x); r = Math.max(r, s.x); t = Math.min(t, s.y); b = Math.max(b, s.y);
+      }
+      const hull = screenHull(onScreen);
+
+      // side panels ke peeche label na jaye
+      let minX = 8, maxX = W - 8;
+      if (Math.abs(W - stage.clientWidth) < 2) {
+        const sr = stage.getBoundingClientRect();
+        document.querySelectorAll('.panel').forEach(el => {
+          const q = el.getBoundingClientRect();
+          if (!q.width || (q.height < sr.height * 0.4 && el.id !== 'imagePanel')) return;
+          if (q.left + q.width / 2 < sr.left + sr.width / 2) minX = Math.max(minX, q.right - sr.left + 8);
+          else maxX = Math.min(maxX, q.left - sr.left - 8);
+        });
+      }
+
+      // screen pixel -> 3D point (camera ke saamne)
+      const forward = camera.getWorldDirection(new THREE.Vector3());
+      const depth = Math.max(camera.near * 4, 0.5);
+      const world = (x, y) => {
+        const d = new THREE.Vector3(x / W * 2 - 1, 1 - y / H * 2, 0.5).unproject(camera).sub(camera.position);
+        return d.multiplyScalar(depth / d.dot(forward)).add(camera.position);
+      };
+      const wpp = depth * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / H;
+
+      const points = [], colours = [];
+      const segment = (x1, y1, x2, y2, hex) => {
+        points.push(world(x1, y1), world(x2, y2));
+        const c = new THREE.Color(hex);
+        colours.push(c.r, c.g, c.b, c.r, c.g, c.b);
+      };
+      // har line: bag ke upar wala hissa kaat do
+      const line = (x1, y1, x2, y2, hex) => {
+        const cut = insideHull(hull, {x: x1, y: y1}, {x: x2, y: y2});
+        if (!cut) return segment(x1, y1, x2, y2, hex);
+        const [t0, t1] = cut, at = k => [x1 + (x2 - x1) * k, y1 + (y2 - y1) * k];
+        if (t0 > 0.001) segment(x1, y1, ...at(t0), hex);
+        if (t1 < 0.999) segment(...at(t1), x2, y2, hex);
+      };
+      const dotted = (x1, y1, x2, y2, hex) => {
+        const n = Math.floor(Math.hypot(x2 - x1, y2 - y1) / 8);
+        for (let i = 0; i < n; i++)
+          line(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n, x1 + (x2 - x1) * (i + 0.45) / n, y1 + (y2 - y1) * (i + 0.45) / n, hex);
+      };
+      // do-muha arrow <-> (2 pixel mota)
+      const arrow = (x1, y1, x2, y2, hex) => {
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        if (len < 4) return;
+        const ux = (x2 - x1) / len, uy = (y2 - y1) / len, head = Math.min(9, len / 2.5);
+        for (const o of [-0.6, 0.6]) {
+          const ox = -uy * o, oy = ux * o;
+          line(x1 + ox, y1 + oy, x2 + ox, y2 + oy, hex);
+          for (const [x, y, s] of [[x1, y1, 1], [x2, y2, -1]])
+            for (const side of [-1, 1])
+              line(x + ox, y + oy, x + ox + s * ux * head - side * uy * head * 0.55, y + oy + s * uy * head + side * ux * head * 0.55, hex);
+        }
+      };
+      const sizeOf = sp => ({w: LABEL_PX * sp.userData.aspect, h: LABEL_PX * sp.userData.tall});
+      // label tabhi dikhao jab wo screen ke andar ho aur bag ko na dhake
+      const fits = (sp, x, y) => {
+        const {w, h} = sizeOf(sp);
+        if (y - h / 2 < 0 || y + h / 2 > H || x - w / 2 < 0 || x + w / 2 > W) return false;
+        return ![-h / 2, 0, h / 2].some(dy => insideHull(hull, {x: x - w / 2, y: y + dy}, {x: x + w / 2, y: y + dy}));
+      };
+      const place = (sp, x, y) => {             // x, y = label ka centre
+        const {w, h} = sizeOf(sp);
+        sp.visible = true;
+        sp.position.copy(world(x, y));
+        sp.scale.set(w * wpp, h * wpp, 1);
+      };
+
+      // camera jis taraf hai, naap usi taraf ke face / kone par lagao
+      const {min, max} = bodyBox, c = bodyBox.getCenter(new THREE.Vector3());
+      const nx = camera.position.x >= c.x ? max.x : min.x, nz = camera.position.z >= c.z ? max.z : min.z;
+      const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const corners = box => [[box.min.x, box.min.z], [box.max.x, box.min.z], [box.min.x, box.max.z], [box.max.x, box.max.z]];
+      const round = box => {
+        const m = box.getCenter(new THREE.Vector3());
+        return [[box.min.x, m.z], [box.max.x, m.z], [m.x, box.min.z], [m.x, box.max.z]];
+      };
+      // diye gaye (x, z) points mein se screen par sabse left (dir = -1) ya sabse right (dir = 1) wala
+      const outermost = (list, y, dir) => list.reduce((best, p) =>
+        toScreen(V(p[0], y, p[1])).x * dir > toScreen(V(best[0], y, best[1])).x * dir ? p : best);
+
+      const ends = item => {
+        const {a, b: q, mode, box} = item;
+        const dir = item.where === 'L' ? -1 : 1;
+        if (mode === 'width') return [V(min.x, min.y, nz), V(max.x, min.y, nz)];
+        if (mode === 'length') return [V(nx, min.y, max.z), V(nx, min.y, min.z)];
+        if (mode === 'diameter') {
+          const m = box.getCenter(new THREE.Vector3()), rad = (box.max.x - box.min.x) / 2;
+          return [V(m.x, box.min.y, m.z).addScaledVector(right, -rad), V(m.x, box.min.y, m.z).addScaledVector(right, rad)];
+        }
+        if (mode === 'beltWidth') {
+          const [x, z] = outermost(corners(bodyBox), a.y, 1), half = item.half;
+          const alongX = Math.abs(right.x) >= Math.abs(right.z);
+          return [V(x - (alongX ? half : 0), a.y, z - (alongX ? 0 : half)), V(x + (alongX ? half : 0), a.y, z + (alongX ? 0 : half))];
+        }
+        let list;
+        if (mode === 'pocket') {
+          const face = box.getCenter(new THREE.Vector3()).z >= c.z ? 1 : -1;
+          if ((camera.position.z - c.z) * face <= 0) return null;        // pocket peeche hai to naap bhi nahi
+          list = [[box.min.x, box.max.z], [box.max.x, box.max.z]];
+        } else list = mode === 'round' ? round(box) : corners(bodyBox);
+        const [x, z] = outermost(list, (a.y + q.y) / 2, dir);
+        return [V(x, a.y, z), V(x, q.y, z)];
+      };
+
+      const shown = inside ? [] : dimItems.map(item => {
+        const e = ends(item);
+        return e && {item, a: toScreen(e[0]), c: toScreen(e[1])};
+      }).filter(Boolean);
+
+      // 1) khade arrows: har ek ki apni lane, labels bahar ek seedhi column mein
+      for (const side of ['L', 'R']) {
+        const dir = side === 'L' ? -1 : 1, edge = side === 'L' ? l : r;
+        // upar/neeche se dekhne par khade naap chapte ho jaate hain, tab chhupa do
+        const list = shown.filter(e => e.item.kind === 'v' && e.item.where === side && Math.abs(e.c.y - e.a.y) > (e.item.tiny ? 0.5 : 8))
+          .map(e => ({...e, mid: (e.a.y + e.c.y) / 2})).sort((p, q) => p.mid - q.mid);
+        let lastY = -Infinity, lastH = 0;
+        list.forEach(entry => {
+          const {h} = sizeOf(entry.item.sprite);
+          entry.y = Math.max(entry.mid, lastY + (lastH + h) / 2 + 8);
+          lastY = entry.y; lastH = h;
+        });
+        // lambe arrow andar, chhote bahar: isse lines kam kaat-ti hain
+        const order = [...list].sort((p, q) => Math.abs(q.c.y - q.a.y) - Math.abs(p.c.y - p.a.y));
+        const lanes = [];
+        order.forEach(entry => {
+          const top = Math.min(entry.a.y, entry.c.y), bot = Math.max(entry.a.y, entry.c.y);
+          let n = 0;
+          while (lanes[n] && lanes[n].some(([p, q]) => top < q - 2 && bot > p + 2)) n++;
+          (lanes[n] = lanes[n] || []).push([top, bot]);
+          entry.lane = n;
+        });
+        list.forEach(({item, a, c: end, mid, y, lane}) => {
+          const {w} = sizeOf(item.sprite);
+          const x = edge + dir * (22 + lane * 16);
+          let lx = edge + dir * (22 + lanes.length * 16 + 10 + w / 2);
+          lx = Math.min(Math.max(lx, minX + w / 2), maxX - w / 2);
+          if (!fits(item.sprite, lx, y)) return;
+          dotted(a.x, a.y, x, a.y, item.colour);
+          dotted(end.x, end.y, x, end.y, item.colour);
+          arrow(x, a.y, x, end.y, item.colour);
+          line(x, mid, lx - dir * w / 2, y, item.colour);
+          place(item.sprite, lx, y);
+        });
+      }
+
+      // 2) lete arrows: bag ke neeche (row 1, 2)
+      for (const row of [1, 2]) {
+        const y = b + (row === 1 ? 8 : 48);
+        const list = shown.filter(e => e.item.kind === 'h' && e.item.where === row)
+          .map(e => ({...e, mid: (e.a.x + e.c.x) / 2})).sort((p, q) => p.mid - q.mid);
+        let edge = -Infinity;
+        list.forEach(entry => {
+          entry.w = sizeOf(entry.item.sprite).w;
+          entry.x = Math.max(entry.mid, edge + 12 + entry.w / 2);
+          edge = entry.x + entry.w / 2;
+        });
+        // agar labels aage khisak gaye to poori row ko wapas beech mein lao
+        const shift = list.length ? list.reduce((s, e) => s + e.x - e.mid, 0) / list.length : 0;
+        list.forEach(({item, a, c: end, mid, w, x}) => {
+          const lx = Math.min(Math.max(x - shift, minX + w / 2), maxX - w / 2);
+          const ly = y + sizeOf(item.sprite).h / 2 + 7;
+          if (!fits(item.sprite, lx, ly)) return;
+          dotted(a.x, a.y, a.x, y, item.colour);
+          dotted(end.x, end.y, end.x, y, item.colour);
+          arrow(a.x, y, end.x, y, item.colour);
+          line(mid, y, lx, ly, item.colour);
+          place(item.sprite, lx, ly);
+        });
+      }
+
+      const g = new THREE.BufferGeometry().setFromPoints(points);
+      g.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+      dimPen.geometry.dispose();
+      dimPen.geometry = g;
+    }
+    $('chkDims').onchange = e => {dimGroup.visible = e.target.checked;};
+
+        const plane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+    function applyCut() {
+      const axis = $('cutAxis').value;
+      const t = +$('cutPos').value / 100;
+      const active = axis !== 'off' && !fullBox.isEmpty();
+      if (active) {
+        const n = axis === 'x' ? new THREE.Vector3(-1, 0, 0) : axis === 'y' ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(0, 0, -1);
+        const hi = fullBox.max[axis], lo = fullBox.min[axis];
+        plane.normal.copy(n);
+        plane.constant = hi + (lo - hi) * t;            // keeps everything on the "low" side of the cut
+      }
+      for (const m of allMaterials) {
+        m.clippingPlanes = active ? [plane] : [];
+        m.clipShadows = true;
+        m.needsUpdate = true;
+      }
+    }
+    $('cutAxis').onchange = applyCut;
+    $('cutPos').oninput = applyCut;
+
+    // ------------------------------------------------------------------ views
+    let tween = null;
+    function goTo(pos, target, instant) {
+      if (instant) {camera.position.copy(pos); controls.target.copy(target); controls.update(); return;}
+      tween = {t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target};
+    }
+    function setView(name, instant) {
+      if (fullBox.isEmpty()) return;
+      const c = fullBox.getCenter(new THREE.Vector3());
+      const S = fullBox.getSize(new THREE.Vector3());
+      const d = Math.max(S.y * 1.25, S.x * 2.6, S.z * 2.6, 2.0);
+      const bc = bodyBox.getCenter(new THREE.Vector3());
+      const bs = bodyBox.getSize(new THREE.Vector3());
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const spout = boxOf(n => n === 'DischargeSpout');
+      const duffle = boxOf(n => n === 'Duffle');
+      // dimensions on hon: bag screen ki 85% unchai bhare, neeche arrows ke liye jagah rahe
+      if (dimGroup.visible && ['front', 'back', 'left', 'right', 'iso'].includes(name)) {
+        // patli (phone) screen par chaudai ke hisaab se door hato, taki bag kate nahi
+        const view = Math.max(S.y / 0.85, Math.max(S.x, S.z) * 1.9 / camera.aspect);                                             // screen mein dikhne wali unchai (metre)
+        const far = view / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+        const [x, y, z] = {front: [0, 0.02, 1], back: [0, 0.02, -1], left: [-1, 0.02, 0],
+          right: [1, 0.02, 0], iso: [0.62, 0.30, 0.80]}[name];
+        const target = c.clone().add(V(0, -0.028 * view, 0));                 // bag ko thoda upar khiskao
+        const dir = V(x, y, z).normalize();
+        return goTo(target.clone().add(dir.multiplyScalar(far + Math.max(S.x, S.z) / 2)), target, instant);
+      }
+      switch (name) {
+        case 'front': return goTo(c.clone().add(V(0, 0.02 * d, d)), c, instant);
+        case 'back': return goTo(c.clone().add(V(0, 0.02 * d, -d)), c, instant);
+        case 'left': return goTo(c.clone().add(V(-d, 0.02 * d, 0)), c, instant);
+        case 'right': return goTo(c.clone().add(V(d, 0.02 * d, 0)), c, instant);
+        case 'top': return goTo(c.clone().add(V(0.001, d * 1.05, 0.001)), c, instant);
+        case 'bottom': return goTo(V(c.x + 0.001, -d * 0.9, c.z + 0.001), V(c.x, bodyBox.min.y, c.z), instant);
+        case 'iso': return goTo(c.clone().add(V(0.62 * d, 0.30 * d, 0.80 * d)), c, instant);
+        case 'inside-up':
+          return goTo(V(bc.x + bs.x * 0.12, bodyBox.min.y + bs.y * 0.22, bc.z + bs.z * 0.12),
+            V(bc.x, bodyBox.max.y + (duffle.isEmpty() ? 0.3 : (duffle.max.y - duffle.min.y) * 0.45), bc.z), instant);
+        case 'inside-down':
+          return goTo(V(bc.x + bs.x * 0.10, bodyBox.max.y - bs.y * 0.08, bc.z + bs.z * 0.10),
+            V(bc.x, bodyBox.min.y - 0.05, bc.z), instant);
+        case 'spout': {
+          if (spout.isEmpty()) return setView('bottom', instant);
+          const sc = spout.getCenter(new THREE.Vector3()), ss = spout.getSize(new THREE.Vector3());
+          return goTo(V(sc.x + ss.x * 1.1, spout.min.y - ss.y * 0.15, sc.z + ss.z * 1.6), sc, instant);
+        }
+        case 'loop': {
+          // close-up of the corner loop nearest to the 3/4 camera: long belt with the short belt sewn inside it
+          let best = null;
+          for (const k of [0, 1, 2, 3]) {
+            const b = boxOf(n => n === 'LiftLoop' + k);
+            if (b.isEmpty()) continue;
+            const q = b.getCenter(new THREE.Vector3());
+            const score = (q.x - bc.x) + (q.z - bc.z);
+            if (!best || score > best.score) best = {b, q, score};
+          }
+          if (!best) return setView('front', instant);
+          const ls = best.b.getSize(new THREE.Vector3());
+          const out = V(best.q.x - bc.x, 0, best.q.z - bc.z).normalize();
+          const tan = V(-out.z, 0, out.x);
+          const tgt = V(best.q.x, best.b.max.y - ls.y * 0.42, best.q.z);
+          const dist = Math.max(ls.y * 1.15, 0.9);
+          return goTo(tgt.clone().add(out.multiplyScalar(dist)).add(tan.multiplyScalar(dist * 0.35)), tgt, instant);
+        }
+        case 'duffle': {
+          if (duffle.isEmpty()) return setView('front', instant);
+          const dc = duffle.getCenter(new THREE.Vector3()), ds = duffle.getSize(new THREE.Vector3());
+          return goTo(V(dc.x + ds.x * 0.9, dc.y + ds.y * 0.2, dc.z + ds.z * 2.2), dc, instant);
+        }
+      }
+    }
+    document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {controls.autoRotate = false; $('btnRotate').classList.remove('on'); setView(b.dataset.view);});
+    $('btnRotate').onclick = e => {controls.autoRotate = !controls.autoRotate; e.currentTarget.classList.toggle('on', controls.autoRotate);};
+    $('btnShot').onclick = () => {
+      declutterLabels();
+      followLights();
+      renderer.render(scene, camera);
+      const a = document.createElement('a');
+      a.download = 'bag-view.jpg';
+      a.href = renderer.domElement.toDataURL('image/jpeg', 0.95);
+      a.click();
+    };
+    renderer.domElement.addEventListener('pointerdown', () => {tween = null; renderer.domElement.focus();});
+
+        // ------------------------------------------------------------------ fly keys
+    const keys = new Set();
+    window.addEventListener('keydown', e => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) && e.target.type !== 'checkbox') return;
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space'].includes(e.code)) {keys.add(e.code); tween = null; e.preventDefault();}
+      if (e.key === 'Shift') keys.add('Shift');
+    });
+    window.addEventListener('keyup', e => {keys.delete(e.code); if (e.key === 'Shift') keys.delete('Shift');});
+    window.addEventListener('blur', () => keys.clear());
+
+    const clock = new THREE.Clock();
+    const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _m = new THREE.Vector3();
+    function fly(dt) {
+      if (!keys.size) return;
+      const s = (keys.has('Shift') ? 1.8 : 0.6) * dt;
+      camera.getWorldDirection(_f);
+      _r.crossVectors(_f, camera.up).normalize();
+      _m.set(0, 0, 0);
+      if (keys.has('KeyW')) _m.add(_f);
+      if (keys.has('KeyS')) _m.sub(_f);
+      if (keys.has('KeyD')) _m.add(_r);
+      if (keys.has('KeyA')) _m.sub(_r);
+      if (keys.has('KeyE') || keys.has('Space')) _m.y += 1;
+      if (keys.has('KeyQ')) _m.y -= 1;
+      _m.multiplyScalar(s);
+      camera.position.add(_m);
+      controls.target.add(_m);
+    }
+
+    // ------------------------------------------------------------------ loop
+    const ease = t => t * t * (3 - 2 * t);
+    let lastFrame = 0;
+    renderer.setAnimationLoop((now) => {
+      // Stop GPU work when the tab is hidden or the 3D stage is off-screen.
+      if (document.hidden || !stageVisible) {clock.getDelta(); return;}
+      // Cap at 30 FPS: camera movement stays usable while reducing GPU load.
+      if (now - lastFrame < 33) return;
+      lastFrame = now;
+      const dt = Math.min(clock.getDelta(), 0.1);
+      if (tween) {
+        tween.t = Math.min(1, tween.t + dt / 0.9);
+        const k = ease(tween.t);
+        camera.position.lerpVectors(tween.p0, tween.p1, k);
+        controls.target.lerpVectors(tween.t0, tween.t1, k);
+        if (tween.t >= 1) tween = null;
+      }
+      fly(dt);
+      controls.update();
+      declutterLabels();
+      followLights();
+      renderer.render(scene, camera);
+    });
+
+
+    // ---- BAG IMAGE: link ke andar aayi photo dikhana
+    function showBagImage(src) {
+      if (!src) return;                         // photo nahi hai to kuch mat dikhao
+      $('bagImage').src = src;
+      $('modalImage').src = src;
+      $('imagePanel').style.display = 'block';
+      $('btnImage').style.display = 'inline-block';
+    }
+    const openImage = () => {
+      $('modalImage').classList.remove('zoom');
+      $('modal').style.display = 'block';
+    };
+    const closeImage = () => {$('modal').style.display = 'none';};
+    $('bagImage').onclick = openImage;
+    $('btnLarge').onclick = openImage;
+    $('btnImage').onclick = openImage;
+    $('modalClose').onclick = closeImage;
+    $('modalImage').onclick = e => e.target.classList.toggle('zoom');
+    document.addEventListener('keydown', e => {if (e.key === 'Escape') closeImage();});
+    $('btnImageSave').onclick = () => {
+      const a = document.createElement('a');
+      a.download = 'bag-image.jpg';
+      a.href = $('bagImage').src;
+      a.click();
+    };
+
+    // ---- load the bag that is packed inside this file
+    async function unpack(bin) {
+      const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return JSON.parse(await new Response(stream).text());
+    }
+    // ek raasta fail ho to agla try karo
+    async function download(urls) {
+      let problem = '';
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) return await res.arrayBuffer();
+          problem = 'HTTP ' + res.status;
+        } catch (e) {
+          problem = e.message;
+        }
+      }
+      throw new Error('Bag data could not be downloaded (' + problem + ').');
+    }
+    (async () => {
+      try {
+        showMsg('Loading 3D bag&hellip;');
+        const params = new URLSearchParams(location.search);
+        const id = params.get('bag') || '';   // link ka ?bag=...
+        const v = params.get('v') || '';
+        if (!/^[a-z0-9-]+$/.test(id)) throw new Error('Bag id missing in the link.');
+        const file = '/bags/' + id + '.bin';
+        const urls = [window.__RAW__ + file, 'bags/' + id + '.bin'];          // GitHub, phir apni hi site
+        if (/^[0-9a-f]{40}$/.test(v)) urls.unshift(window.__CDN__ + '@' + v + file);   // sabse pehle CDN
+        const data = await unpack(await download(urls));
+        dims = data.dims;
+        $('chkShadow').checked = !dims || dims.floor_shadow !== false;     // viewer wali setting
+        if (data.title) document.title = data.title + ' - 3D Bag Preview';
+        printMaterial = makePrintAreaMaterial(dims.print_area_ratio);
+        showBagImage(data.image);
+        showModel(data.parts);
+        hideMsg();
+      } catch (e) {
+        console.error(e);
+        showMsg('Could not open this file. Please use an up-to-date Chrome, Edge, Safari or Firefox with internet on.<br><small>' + e.message + '</small>');
+      }
+    })();
+  </script>
+</body>
+</html>
